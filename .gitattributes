@@ -1,0 +1,5 @@
+# Automatically detect text files
+* text=auto
+
+# Keep Python files using LF line endings
+*.py text eol=lf
