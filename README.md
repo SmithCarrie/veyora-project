@@ -204,6 +204,98 @@ This applies pending database migrations.
 - Commit migration scripts so other developers can reproduce the database schema.
 - If no models or migrations exist yet, migration generation is not required.
 
+## Smoke Test
+
+The following checks verify that Veyora starts correctly, loads its development configuration, responds to HTTP requests, and maintains a clean Git history.
+
+### 1. Verify Application Startup
+
+From the project root, activate the virtual environment and run:
+
+```powershell
+python -m flask --app veyora run --debug
+```
+
+Expected results:
+
+- Flask starts without errors.
+- `DevelopmentConfig` is loaded.
+- The development server listens on port 5000.
+
+Leave the server running.
+
+### 2. Verify the Health Endpoint
+
+Open a second PowerShell terminal and run:
+
+```powershell
+curl.exe -i http://127.0.0.1:5000/health
+```
+
+Expected HTTP status:
+
+```text
+HTTP/1.1 200 OK
+```
+
+Expected JSON response:
+
+```json
+{
+  "application": "Veyora",
+  "status": "ok"
+}
+```
+
+This confirms that the application can handle HTTP requests and return JSON responses.
+
+### 3. Verify Database Configuration
+
+From the project root, run:
+
+```powershell
+python -m flask --app veyora shell
+```
+
+Inside the Flask shell:
+
+```python
+from veyora.extensions import db
+print(db.engine.url)
+```
+
+For the default development configuration, the database should resolve to:
+
+```text
+instance/dev.db
+```
+
+Exit the Flask shell:
+
+```python
+exit()
+```
+
+This confirms the database connection URL used by Flask-SQLAlchemy.
+
+### 4. Verify Git Status and History
+
+Run:
+
+```powershell
+git status
+git log --oneline -5
+```
+
+Expected results:
+
+- The working tree is clean.
+- The current branch is synchronized with its remote.
+- Recent commits have descriptive messages.
+
+These checks help confirm that the Veyora Flask skeleton is ready for continued development.
+
+
 ## Development Workflow
 
 Veyora uses Git feature branches to keep development organized.
