@@ -4,7 +4,10 @@ import re
 from datetime import datetime, timedelta, timezone
 
 import jwt
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request
+
+from .auth import jwt_required
+
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import (
     generate_password_hash,
@@ -229,4 +232,24 @@ def login():
     return jsonify({
         "access_token": token,
         "token_type": "Bearer"
+    }), 200
+
+@main_bp.route("/me", methods=["GET"])
+@jwt_required
+def me():
+    """Return the currently authenticated user's information."""
+
+    user = db.session.get(User, g.user_id)
+
+    if user is None:
+        return error_response(
+            "UNAUTHORIZED",
+            "User no longer exists",
+            401
+        )
+
+    return jsonify({
+        "id": user.id,
+        "username": user.username,
+        "email": user.email
     }), 200
