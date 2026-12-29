@@ -71,4 +71,3 @@ def test_registration_response_excludes_password(client):
 
     assert "password" not in data
     assert "password_hash" not in data
-    

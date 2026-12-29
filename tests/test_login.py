@@ -134,5 +134,3 @@ def test_login_with_unknown_email(client):
     # by HTTP status and JSON response.
     assert wrong_password_response.status_code == response.status_code
     assert wrong_password_response.get_json() == response.get_json()
-    
-    
