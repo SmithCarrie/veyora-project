@@ -38,14 +38,14 @@ def create_app(config_name=None):
     # Database configuration.
     database_url = os.getenv("DATABASE_URL")
 
-    if database_url:
+    if config_name == "testing":
+        app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
+
+    elif database_url:
         app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 
     elif config_name == "development":
         app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///dev.db"
-
-    elif config_name == "testing":
-        app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
 
     else:
         raise RuntimeError(
