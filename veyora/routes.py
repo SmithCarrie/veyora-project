@@ -1,10 +1,15 @@
 """Veyora API routes."""
 
 import re
+from datetime import datetime, timedelta, timezone
 
-from flask import Blueprint, jsonify, request
+import jwt
+from flask import Blueprint, current_app, jsonify, request
 from sqlalchemy.exc import IntegrityError
-from werkzeug.security import generate_password_hash
+from werkzeug.security import (
+    generate_password_hash,
+    check_password_hash,
+)
 
 from .extensions import db
 from .models import User
@@ -148,3 +153,80 @@ def register():
         "email": user.email,
         "created_at": user.created_at.isoformat()
     }), 201
+
+@main_bp.route("/login", methods=["POST"])
+def login():
+    """Authenticate a Veyora user."""
+
+    if not request.is_json:
+        return error_response(
+            "VALIDATION_ERROR",
+            "Request body must be JSON",
+            400
+        )
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return error_response(
+            "VALIDATION_ERROR",
+            "Request body must be a valid JSON object",
+            400
+        )
+
+    email = data.get("email")
+    password = data.get("password")
+
+    if not isinstance(email, str) or not email.strip():
+        return error_response(
+            "VALIDATION_ERROR",
+            "Email is required",
+            400
+        )
+
+    if not isinstance(password, str) or not password:
+        return error_response(
+            "VALIDATION_ERROR",
+            "Password is required",
+            400
+        )
+
+    email = email.strip().lower()
+
+    # Find the user by email.
+    user = User.query.filter_by(email=email).first()
+
+    # Reject unknown users and incorrect passwords identically.
+    if user is None or not check_password_hash(
+        user.password_hash,
+        password
+    ):
+        return error_response(
+            "INVALID_CREDENTIALS",
+            "Invalid email or password",
+            401
+        )
+
+    # Calculate token expiration using UTC.
+    expiration = datetime.now(timezone.utc) + timedelta(
+        minutes=current_app.config["JWT_LIFETIME_MINUTES"]
+    )
+
+    # Build JWT claims.
+    payload = {
+        "sub": str(user.id),
+        "role": "user",
+        "exp": expiration,
+    }
+
+    # Sign the token using the configured secret.
+    token = jwt.encode(
+        payload,
+        current_app.config["JWT_SECRET_KEY"],
+        algorithm="HS256"
+    )
+
+    return jsonify({
+        "access_token": token,
+        "token_type": "Bearer"
+    }), 200

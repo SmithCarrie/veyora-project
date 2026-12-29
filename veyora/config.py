@@ -8,6 +8,8 @@ class Config:
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
+    JWT_LIFETIME_MINUTES = 30
+
     @staticmethod
     def database_url():
         return os.getenv("DATABASE_URL")
