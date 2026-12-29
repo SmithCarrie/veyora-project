@@ -53,14 +53,17 @@ def create_app(config_name=None):
         )
 
     # JWT configuration.
-    jwt_secret = os.getenv("JWT_SECRET")
+    if config_name == "testing":
+        jwt_secret = "veyora-testing-only-jwt-secret-256-bit"
+    else:
+        jwt_secret = os.getenv("JWT_SECRET")
 
     if not jwt_secret and config_name == "production":
         raise RuntimeError(
             "JWT_SECRET must be configured in production."
         )
 
-    app.config["JWT_SECRET"] = jwt_secret
+    app.config["JWT_SECRET_KEY"] = jwt_secret
 
     # Initialize extensions.
     db.init_app(app)

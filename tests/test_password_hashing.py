@@ -1,37 +1,11 @@
 """Tests for Veyora password hashing and verification."""
 
-import pytest
-
 from werkzeug.security import (
     generate_password_hash,
     check_password_hash,
 )
 
-from veyora import create_app
-from veyora.extensions import db
 from veyora.models import User
-
-
-@pytest.fixture
-def app():
-    """Create an isolated Flask application for testing."""
-
-    app = create_app("testing")
-
-    with app.app_context():
-        db.create_all()
-
-        yield app
-
-        db.session.remove()
-        db.drop_all()
-
-
-@pytest.fixture
-def client(app):
-    """Provide a Flask test client."""
-    return app.test_client()
-
 
 def test_registration_stores_hashed_password(client, app):
     """Registration must never store a plaintext password."""
@@ -97,3 +71,4 @@ def test_registration_response_excludes_password(client):
 
     assert "password" not in data
     assert "password_hash" not in data
+    
