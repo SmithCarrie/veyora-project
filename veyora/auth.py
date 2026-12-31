@@ -36,6 +36,12 @@ def jwt_required(view):
 
             g.user_id = int(payload["sub"])
 
+        except jwt.ExpiredSignatureError:
+            return jsonify({
+                "code": "UNAUTHORIZED",
+                "message": "Token has expired"
+            }), 401
+
         except (jwt.InvalidTokenError, KeyError, ValueError, TypeError):
             return jsonify({
                 "code": "UNAUTHORIZED",

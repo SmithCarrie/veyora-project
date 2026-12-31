@@ -2,6 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 
+
 import jwt
 
 
@@ -44,6 +45,10 @@ def test_me_with_expired_token(client, app):
     )
 
     assert response.status_code == 401
+    assert response.get_json() == {
+    "code": "UNAUTHORIZED",
+    "message": "Token has expired"
+}
 
 
 def test_me_with_valid_token(client):
@@ -120,4 +125,7 @@ def test_me_with_tampered_token(client):
     )
 
     assert response.status_code == 401
-    assert response.get_json()["code"] == "UNAUTHORIZED"
+    assert response.get_json() == {
+    "code": "UNAUTHORIZED",
+    "message": "Missing or invalid authorization token"
+}
