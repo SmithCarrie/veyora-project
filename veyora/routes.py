@@ -157,6 +157,7 @@ def register():
         "created_at": user.created_at.isoformat()
     }), 201
 
+
 @main_bp.route("/login", methods=["POST"])
 def login():
     """Authenticate a Veyora user."""
@@ -234,6 +235,7 @@ def login():
         "token_type": "Bearer"
     }), 200
 
+
 @main_bp.route("/me", methods=["GET"])
 @jwt_required
 def me():
@@ -251,5 +253,130 @@ def me():
     return jsonify({
         "id": user.id,
         "username": user.username,
-        "email": user.email
+        "email": user.email,
+        "created_at": user.created_at.isoformat()
+    }), 200
+
+
+@main_bp.route("/me", methods=["PATCH"])
+@jwt_required
+def update_me():
+    """Update the authenticated user's profile."""
+
+    if not request.is_json:
+        return error_response(
+            "VALIDATION_ERROR",
+            "Request body must be JSON",
+            400
+        )
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return error_response(
+            "VALIDATION_ERROR",
+            "Request body must be a valid JSON object",
+            400
+        )
+
+    allowed_fields = {"username", "email"}
+
+    if not data or not set(data).issubset(allowed_fields):
+        return error_response(
+            "VALIDATION_ERROR",
+            "Only username and email may be updated",
+            400
+        )
+
+    user = db.session.get(User, g.user_id)
+
+    if user is None:
+        return error_response(
+            "UNAUTHORIZED",
+            "User no longer exists",
+            401
+        )
+
+    # Validate username if provided.
+    if "username" in data:
+        username = data["username"]
+
+        if not isinstance(username, str) or not username.strip():
+            return error_response(
+                "VALIDATION_ERROR",
+                "Username is required",
+                400
+            )
+
+        username = username.strip()
+
+        if not 3 <= len(username) <= 80:
+            return error_response(
+                "VALIDATION_ERROR",
+                "Username must contain between 3 and 80 characters",
+                400
+            )
+
+        existing = User.query.filter_by(username=username).first()
+
+        if existing is not None and existing.id != user.id:
+            return error_response(
+                "USERNAME_TAKEN",
+                "Username is already registered",
+                409
+            )
+
+        user.username = username
+
+    # Validate email if provided.
+    if "email" in data:
+        email = data["email"]
+
+        if not isinstance(email, str) or not email.strip():
+            return error_response(
+                "VALIDATION_ERROR",
+                "Email is required",
+                400
+            )
+
+        email = email.strip().lower()
+
+        if len(email) > 254 or not re.fullmatch(
+            r"[^@\s]+@[^@\s]+\.[^@\s]+",
+            email
+        ):
+            return error_response(
+                "VALIDATION_ERROR",
+                "Enter a valid email address",
+                400
+            )
+
+        existing = User.query.filter_by(email=email).first()
+
+        if existing is not None and existing.id != user.id:
+            return error_response(
+                "EMAIL_TAKEN",
+                "Email is already registered",
+                409
+            )
+
+        user.email = email
+
+    try:
+        db.session.commit()
+
+    except IntegrityError:
+        db.session.rollback()
+
+        return error_response(
+            "PROFILE_CONFLICT",
+            "Username or email is already registered",
+            409
+        )
+
+    return jsonify({
+        "id": user.id,
+        "username": user.username,
+        "email": user.email,
+        "created_at": user.created_at.isoformat()
     }), 200
