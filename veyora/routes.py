@@ -219,7 +219,7 @@ def login():
     # Build JWT claims.
     payload = {
         "sub": str(user.id),
-        "role": "user",
+        "role": user.role,
         "exp": expiration,
     }
 
@@ -379,4 +379,31 @@ def update_me():
         "username": user.username,
         "email": user.email,
         "created_at": user.created_at.isoformat()
+    }), 200
+
+
+@main_bp.route("/admin/status", methods=["GET"])
+@jwt_required
+def admin_status():
+    """Return admin status for authorized administrators."""
+
+    user = db.session.get(User, g.user_id)
+
+    if user is None:
+        return error_response(
+            "UNAUTHORIZED",
+            "User no longer exists",
+            401
+        )
+
+    if user.role != "admin":
+        return error_response(
+            "FORBIDDEN",
+            "Administrator access required",
+            403
+        )
+
+    return jsonify({
+        "status": "ok",
+        "message": "Administrator access granted"
     }), 200

@@ -27,6 +27,13 @@ class User(db.Model):
         nullable=False
     )
 
+    role = db.Column(
+        db.String(20),
+        nullable=False,
+        default="user",
+        server_default="user"
+    )
+
     password_hash = db.Column(
         db.String(255),
         nullable=False
